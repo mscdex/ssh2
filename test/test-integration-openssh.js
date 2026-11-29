@@ -64,6 +64,10 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
   console.log(`Testing with OpenSSH version: ${opensshVer}`);
 }
 
+// OpenSSH 9.8 disabled DSA support at compile time, so let's not assume that
+// the available binary was compiled with it explicitly re-added at compile
+// time.
+const supportsDSA = /^[0-8]\.[0-9]+|9\.[0-7]/.test(opensshVer);
 
 // Key-based authentication
 [
@@ -71,8 +75,11 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
     clientKey: fixtureKey('id_rsa') },
   { desc: 'RSA user key (new OpenSSH)',
     clientKey: fixtureKey('openssh_new_rsa') },
-  { desc: 'DSA user key',
-    clientKey: fixtureKey('id_dsa') },
+  ...(
+    supportsDSA
+    ? [ { desc: 'DSA user key', clientKey: fixtureKey('id_dsa') } ]
+    : []
+  ),
   { desc: 'ECDSA user key',
     clientKey: fixtureKey('id_ecdsa') },
 ].forEach((test) => {
@@ -143,8 +150,11 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
     hostKey: fixture('id_rsa') },
   { desc: 'RSA host key (new OpenSSH)',
     hostKey: fixture('openssh_new_rsa') },
-  { desc: 'DSA host key',
-    hostKey: fixture('ssh_host_dsa_key') },
+  ...(
+    supportsDSA
+    ? [ { desc: 'DSA host key', hostKey: fixture('ssh_host_dsa_key') } ]
+    : []
+  ),
   { desc: 'ECDSA host key',
     hostKey: fixture('ssh_host_ecdsa_key') },
   { desc: 'PPK',
@@ -435,13 +445,15 @@ function setup(title, configs) {
       if (clientCfg.privateKeyPath)
         args.push('-o', `IdentityFile=${clientCfg.privateKeyPath}`);
 
-      if (!/^[0-6]\./.test(opensshVer)) {
-        // OpenSSH 7.0+ disables DSS/DSA host (and user) key support by
-        // default, so we explicitly enable it here
+      if (supportsDSA) {
         args.push('-o', 'HostKeyAlgorithms=+ssh-dss');
         args.push('-o', 'PubkeyAcceptedKeyTypes=+ssh-dss');
         args.push('-o', 'PubkeyAcceptedAlgorithms=+ssh-dss');
       }
+
+      args.push('-o', 'HostKeyAlgorithms=+ssh-rsa');
+      args.push('-o', 'PubkeyAcceptedKeyTypes=+ssh-rsa');
+      args.push('-o', 'PubkeyAcceptedAlgorithms=+ssh-rsa');
 
       args.push('-p', server.address().port.toString(),
                 '-l', clientCfg.username,
