@@ -824,8 +824,8 @@ You can find more examples in the `examples` directory of this repository.
             * Default list (in order from most to least preferable):
               * `none`
               * `zlib@openssh.com`
-              * `zlib`
             * Other supported names:
+              * `zlib`
 
         * **hmac** - _mixed_ - (H)MAC algorithms.
             * Default list (in order from most to least preferable):
