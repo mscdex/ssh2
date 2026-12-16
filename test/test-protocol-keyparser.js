@@ -120,7 +120,7 @@ readdirSync(BASE_PATH).forEach((name) => {
               'Expected error during parse with an incorrect passphrase',
               true);
     }
-    if (!/bad passphrase\?|unable to authenticate data/i
+    if (!/bad passphrase\?|unable to authenticate data|bad decrypt/i
         .test(errIncPass.message)) {
       failMsg(name,
               'Error during parse with an incorrect passphrase: '

@@ -4,8 +4,6 @@ SSH2 client and server modules written in pure JavaScript for [node.js](http://n
 
 Development/testing is done against OpenSSH (8.7 currently).
 
-Changes (breaking or otherwise) in v1.0.0 can be found [here](https://github.com/mscdex/ssh2/issues/935).
-
 # Table of Contents
 
 * [Requirements](#requirements)
@@ -47,8 +45,7 @@ Changes (breaking or otherwise) in v1.0.0 can be found [here](https://github.com
 
 ## Requirements
 
-* [node.js](http://nodejs.org/) -- v10.16.0 or newer
-  * node v12.0.0 or newer for Ed25519 key support
+* [node.js](http://nodejs.org/) -- v16.0.0 or newer
 * (Optional) [`cpu-features`](https://github.com/mscdex/cpu-features) is set as an optional package dependency (you do not need to install it explicitly/separately from `ssh2`) that will be automatically built and used if possible. See the project's documentation for its own requirements.
   * This addon is currently used to help generate an optimal default cipher list
 
@@ -827,8 +824,8 @@ You can find more examples in the `examples` directory of this repository.
             * Default list (in order from most to least preferable):
               * `none`
               * `zlib@openssh.com`
-              * `zlib`
             * Other supported names:
+              * `zlib`
 
         * **hmac** - _mixed_ - (H)MAC algorithms.
             * Default list (in order from most to least preferable):
@@ -848,19 +845,20 @@ You can find more examples in the `examples` directory of this repository.
 
         * **kex** - _mixed_ - Key exchange algorithms.
             * Default list (in order from most to least preferable):
+              * `mlkem768x25519-sha256` (node v24.7.0+)
               * `curve25519-sha256` (node v14.0.0+)
               * `curve25519-sha256@libssh.org` (node v14.0.0+)
               * `ecdh-sha2-nistp256`
               * `ecdh-sha2-nistp384`
               * `ecdh-sha2-nistp521`
-              * `diffie-hellman-group-exchange-sha256`
+              * `diffie-hellman-group-exchange-sha256` (not supported when running as server)
               * `diffie-hellman-group14-sha256`
               * `diffie-hellman-group15-sha512`
               * `diffie-hellman-group16-sha512`
               * `diffie-hellman-group17-sha512`
               * `diffie-hellman-group18-sha512`
             * Other supported names:
-              * `diffie-hellman-group-exchange-sha1`
+              * `diffie-hellman-group-exchange-sha1` (not supported when running as server)
               * `diffie-hellman-group14-sha1`
               * `diffie-hellman-group1-sha1`
 
