@@ -23,7 +23,7 @@ const SPAWN_OPTS = { windowsHide: true };
 const CLIENT_TIMEOUT = 5000;
 
 const debug = (process.env.TESTS_DEBUG === '1') || false;
-const opensshPath = process.env.OPENSSH_PATH || 'ssh';
+const opensshPath = process.env.OPENSSH_CLIENT || 'ssh';
 let opensshVer;
 
 // TODO: figure out why this test is failing on Windows
