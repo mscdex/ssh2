@@ -63,16 +63,18 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
 
   opensshVer = m[1];
   console.log(`Testing with OpenSSH version: ${opensshVer}`);
+  opensshVer = opensshVer.split('.').map((s) => (+s));
 }
 
 // OpenSSH 9.8 disabled DSA support at compile time, so let's not assume that
 // the available binary was compiled with it explicitly re-added at compile
 // time.
-const openSSHSupportsDSA = /^[0-8]\.[0-9]+|9\.[0-7]/.test(opensshVer);
+const openSSHSupportsDSA =
+  (opensshVer[0] < 9 || (opensshVer[0] === 9 && opensshVer[1] <= 7));
 
 // OpenSSH 9.9+
 const openSSHSupportsMLKEM =
-  /^(?:9\.(?:9|[1-9]\d*)(?:\.\d+)*|(?:[1-9]\d+)(?:\.\d+)*)$/.test(opensshVer);
+  (opensshVer[0] > 9 || (opensshVer[0] === 9 && opensshVer[1] >= 9));
 
 // Key-based authentication
 [
