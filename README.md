@@ -824,8 +824,8 @@ You can find more examples in the `examples` directory of this repository.
             * Default list (in order from most to least preferable):
               * `none`
               * `zlib@openssh.com`
-              * `zlib`
             * Other supported names:
+              * `zlib`
 
         * **hmac** - _mixed_ - (H)MAC algorithms.
             * Default list (in order from most to least preferable):
@@ -845,19 +845,20 @@ You can find more examples in the `examples` directory of this repository.
 
         * **kex** - _mixed_ - Key exchange algorithms.
             * Default list (in order from most to least preferable):
+              * `mlkem768x25519-sha256` (node v24.7.0+)
               * `curve25519-sha256` (node v14.0.0+)
               * `curve25519-sha256@libssh.org` (node v14.0.0+)
               * `ecdh-sha2-nistp256`
               * `ecdh-sha2-nistp384`
               * `ecdh-sha2-nistp521`
-              * `diffie-hellman-group-exchange-sha256`
+              * `diffie-hellman-group-exchange-sha256` (not supported when running as server)
               * `diffie-hellman-group14-sha256`
               * `diffie-hellman-group15-sha512`
               * `diffie-hellman-group16-sha512`
               * `diffie-hellman-group17-sha512`
               * `diffie-hellman-group18-sha512`
             * Other supported names:
-              * `diffie-hellman-group-exchange-sha1`
+              * `diffie-hellman-group-exchange-sha1` (not supported when running as server)
               * `diffie-hellman-group14-sha1`
               * `diffie-hellman-group1-sha1`
 

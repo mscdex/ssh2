@@ -9,6 +9,7 @@ const { join } = require('path');
 const readline = require('readline');
 
 const Server = require('../lib/server.js');
+const { mlkem768x25519Supported } = require('../lib/protocol/constants.js');
 
 const {
   fixture,
@@ -21,10 +22,9 @@ const {
 const SPAWN_OPTS = { windowsHide: true };
 const CLIENT_TIMEOUT = 5000;
 
-const debug = false;
-const opensshPath = 'ssh';
+const debug = (process.env.TESTS_DEBUG === '1') || false;
+const opensshPath = process.env.OPENSSH_PATH || 'ssh';
 let opensshVer;
-let dsaSupported;
 
 // TODO: figure out why this test is failing on Windows
 if (process.platform === 'win32') {
@@ -63,18 +63,18 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
 
   opensshVer = m[1];
   console.log(`Testing with OpenSSH version: ${opensshVer}`);
-
-  // OpenSSH 10.0 removed DSA support and some 9.x builds already disable it,
-  // so ask the client instead of guessing from the version. `-Q` is missing
-  // before OpenSSH 6.3, which still supports DSA.
-  const { error: qErr, status, stdout: keyTypes } =
-    spawnSync(opensshPath, ['-Q', 'key'], SPAWN_OPTS);
-  dsaSupported = (!!qErr || status !== 0
-                  || keyTypes.toString().split(/\s+/).includes('ssh-dss'));
-  if (!dsaSupported)
-    console.log('Skipping DSA tests, unsupported by this OpenSSH version');
+  opensshVer = opensshVer.split('.').map((s) => (+s));
 }
 
+// OpenSSH 9.8 disabled DSA support at compile time, so let's not assume that
+// the available binary was compiled with it explicitly re-added at compile
+// time.
+const openSSHSupportsDSA =
+  (opensshVer[0] < 9 || (opensshVer[0] === 9 && opensshVer[1] <= 7));
+
+// OpenSSH 9.9+
+const openSSHSupportsMLKEM =
+  (opensshVer[0] > 9 || (opensshVer[0] === 9 && opensshVer[1] >= 9));
 
 // Key-based authentication
 [
@@ -82,12 +82,14 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
     clientKey: fixtureKey('id_rsa') },
   { desc: 'RSA user key (new OpenSSH)',
     clientKey: fixtureKey('openssh_new_rsa') },
-  { desc: 'DSA user key',
-    clientKey: fixtureKey('id_dsa'),
-    dsa: true },
+  ...(
+    openSSHSupportsDSA
+    ? [ { desc: 'DSA user key', clientKey: fixtureKey('id_dsa') } ]
+    : []
+  ),
   { desc: 'ECDSA user key',
     clientKey: fixtureKey('id_ecdsa') },
-].filter((test) => !test.dsa || dsaSupported).forEach((test) => {
+].forEach((test) => {
   const { desc, clientKey } = test;
   const username = 'KeyUser';
   const { server } = setup(
@@ -155,14 +157,16 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
     hostKey: fixture('id_rsa') },
   { desc: 'RSA host key (new OpenSSH)',
     hostKey: fixture('openssh_new_rsa') },
-  { desc: 'DSA host key',
-    hostKey: fixture('ssh_host_dsa_key'),
-    dsa: true },
+  ...(
+    openSSHSupportsDSA
+    ? [ { desc: 'DSA host key', hostKey: fixture('ssh_host_dsa_key') } ]
+    : []
+  ),
   { desc: 'ECDSA host key',
     hostKey: fixture('ssh_host_ecdsa_key') },
   { desc: 'PPK',
     hostKey: fixture('id_rsa.ppk') },
-].filter((test) => !test.dsa || dsaSupported).forEach((test) => {
+].forEach((test) => {
   const { desc, hostKey } = test;
   const clientKey = fixtureKey('openssh_new_rsa');
   const username = 'KeyUser';
@@ -361,6 +365,75 @@ for (const file of readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
   }));
 }
 
+// MLKEM
+if (!mlkem768x25519Supported) {
+  console.log('Skipping MLKEM test on older node.js/OpenSSL');
+} else if (!openSSHSupportsMLKEM) {
+  console.log('Skipping MLKEM test on older OpenSSH');
+} else {
+  const clientKey = fixtureKey('openssh_new_rsa');
+  const username = 'KeyUser';
+  const { server } = setup(
+    'mlkem',
+    {
+      client: {
+        username,
+        privateKeyPath: clientKey.fullPath,
+      },
+      server: {
+        hostKeys: [ fixture('ssh_host_rsa_key') ],
+        algorithms: { kex: [ 'mlkem768x25519-sha256' ] },
+      },
+      debug,
+    }
+  );
+
+  server.on('connection', mustCall((conn) => {
+    let authAttempt = 0;
+    conn.on('authentication', mustCallAtLeast((ctx) => {
+      assert(ctx.username === username,
+             `Wrong username: ${ctx.username}`);
+      switch (++authAttempt) {
+        case 1:
+          assert(ctx.method === 'none',
+                 `Wrong auth method: ${ctx.method}`);
+          return ctx.reject();
+        case 2:
+        case 3:
+          if (authAttempt === 3)
+            assert(ctx.signature, 'Missing publickey signature');
+          assert(ctx.method === 'publickey',
+                 `Wrong auth method: ${ctx.method}`);
+          assert(ctx.key.algo === clientKey.key.type,
+                 `Wrong key algo: ${ctx.key.algo}`);
+          assert.deepStrictEqual(clientKey.key.getPublicSSH(),
+                                 ctx.key.data,
+                                 'Public key mismatch');
+          break;
+        default:
+          assert(false, 'Unexpected number of auth attempts');
+      }
+      if (ctx.signature) {
+        const result =
+          clientKey.key.verify(ctx.blob, ctx.signature, ctx.hashAlgo);
+        assert(result === true, 'Could not verify publickey signature');
+        // We should not expect any further auth attempts after we verify a
+        // signature
+        authAttempt = Infinity;
+      }
+      ctx.accept();
+    }, 2)).on('ready', mustCall(() => {
+      conn.on('session', mustCall((accept, reject) => {
+        const session = accept();
+        session.on('exec', mustCall((accept, reject) => {
+          const stream = accept();
+          stream.exit(0);
+          stream.end();
+        }));
+      }));
+    }));
+  }));
+}
 
 function setup(title, configs) {
   const {
@@ -448,13 +521,18 @@ function setup(title, configs) {
       if (clientCfg.privateKeyPath)
         args.push('-o', `IdentityFile=${clientCfg.privateKeyPath}`);
 
-      if (dsaSupported && !/^[0-6]\./.test(opensshVer)) {
-        // OpenSSH 7.0+ disables DSS/DSA host (and user) key support by
-        // default, so we explicitly enable it here
+      if (openSSHSupportsDSA) {
         args.push('-o', 'HostKeyAlgorithms=+ssh-dss');
         args.push('-o', 'PubkeyAcceptedKeyTypes=+ssh-dss');
         args.push('-o', 'PubkeyAcceptedAlgorithms=+ssh-dss');
       }
+
+      if (openSSHSupportsMLKEM)
+        args.push('-o', 'KexAlgorithms=+mlkem768x25519-sha256');
+
+      args.push('-o', 'HostKeyAlgorithms=+ssh-rsa');
+      args.push('-o', 'PubkeyAcceptedKeyTypes=+ssh-rsa');
+      args.push('-o', 'PubkeyAcceptedAlgorithms=+ssh-rsa');
 
       args.push('-p', server.address().port.toString(),
                 '-l', clientCfg.username,
