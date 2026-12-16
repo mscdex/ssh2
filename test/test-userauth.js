@@ -81,6 +81,7 @@ const debug = false;
 [
   { desc: 'rsa-sha2-256',
     clientKey: fixtureKey('id_rsa'),
+    clientSigAlgs: ['rsa-sha2-256'],
     pkOkAlgo: 'rsa-sha2-256' },
   { desc: 'rsa-sha2-512',
     clientKey: fixtureKey('id_rsa'),
@@ -141,8 +142,10 @@ const debug = false;
       assert(ctx.key.algo === clientKey.key.type,
              `Wrong key algo: ${ctx.key.algo}`);
       if (ctx.signature) {
-        assert(clientKey.key.verify(ctx.blob, ctx.signature, ctx.hashAlgo),
-               'Could not verify publickey signature');
+        assert(
+          clientKey.key.verify(ctx.blob, ctx.signature, ctx.hashAlgo) === true,
+          'Could not verify publickey signature'
+        );
       }
       ctx.accept();
     }, 3)).on('ready', mustCall(() => {
