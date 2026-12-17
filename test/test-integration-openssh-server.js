@@ -25,9 +25,14 @@ let sshdSessionPath;
 let sshdAuthPath;
 let opensshVer;
 
-// TODO: figure out why this test is failing on Windows
 if (process.platform === 'win32') {
+  // TODO: figure out why this test is failing on Windows
   console.log('Skipping OpenSSH integration tests on Windows');
+  process.exit(0);
+}
+if (process.platform === 'darwin') {
+  // Skip due to BSM audit issues with Apple's patched sshd
+  console.log('Skipping OpenSSH integration tests on macOS');
   process.exit(0);
 }
 
