@@ -128,10 +128,6 @@ const debug = false;
           assert(buf === 'hello world!',
                  `Wrong http response body: ${inspect(buf)}`);
         }));
-      }).on('error', (err) => {
-        // This workaround is necessary for some reason on node < v14.x
-        if (!/write after end/i.test(err.message))
-          throw err;
       });
     });
   });
