@@ -903,6 +903,9 @@ You can find more examples in the `examples` directory of this repository.
               key: ...,
               // `passphrase` only required for encrypted keys
               passphrase: ...,
+              // Optional OpenSSH certificate for `key` as a string or Buffer
+              // (contents of e.g. `id_ed25519-cert.pub`)
+              certificate: ...,
             }
             ```
 
@@ -941,6 +944,8 @@ You can find more examples in the `examples` directory of this repository.
               },
             }
             ```
+
+    * **certificate** - _mixed_ - _Buffer_ or _string_ that contains an OpenSSH user certificate (`*-cert-v01@openssh.com`, e.g. the contents of `id_ed25519-cert.pub`) for **privateKey**. With it, public key authentication sends the certificate instead of the plain public key. The certificate's key type must match **privateKey**. For RSA keys the `rsa-sha2-256`/`rsa-sha2-512` certificate algorithms are used when the server supports them. Certificates are not used for agent or hostbased authentication. **Default:** (none)
 
     * **debug** - _function_ - Set this to a function that receives a single string argument to get detailed (local) debug information. **Default:** (none)
 
