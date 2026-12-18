@@ -2,7 +2,7 @@
 
 SSH2 client and server modules written in pure JavaScript for [node.js](http://nodejs.org/).
 
-Development/testing is done against OpenSSH (8.7 currently).
+Development/testing is done against OpenSSH (9.6 currently).
 
 # Table of Contents
 
