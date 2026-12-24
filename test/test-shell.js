@@ -140,3 +140,95 @@ const setup = setupSimple.bind(undefined, DEBUG);
     }));
   }));
 }
+
+{
+  const { client, server } = setup('exec() with empty environment');
+
+  server.on('connection', mustCall((conn) => {
+    conn.on('ready', mustCall(() => {
+      conn.on('session', mustCall((accept, reject) => {
+        accept().on('pty', mustCall((accept, reject) => {
+          accept();
+        })).on('env', () => {
+          assert(false, 'Unexpected env request');
+        }).on('exec', mustCall((accept, reject) => {
+          const stream = accept();
+          stream.exit(0);
+          stream.end();
+          conn.end();
+        }));
+      }));
+    }));
+  }));
+
+  client.on('ready', mustCall(() => {
+    client.exec('foo', { env: {}, pty: true }, mustCall((err, stream) => {
+      assert(!err, `Unexpected exec error: ${err}`);
+      stream.resume();
+    }));
+  }));
+}
+
+{
+  const { client, server } = setup('shell() with empty environment');
+
+  server.on('connection', mustCall((conn) => {
+    conn.on('ready', mustCall(() => {
+      conn.on('session', mustCall((accept, reject) => {
+        accept().on('pty', mustCall((accept, reject) => {
+          accept();
+        })).on('env', () => {
+          assert(false, 'Unexpected env request');
+        }).on('shell', mustCall((accept, reject) => {
+          const stream = accept();
+          stream.exit(0);
+          stream.end();
+          conn.end();
+        }));
+      }));
+    }));
+  }));
+
+  client.on('ready', mustCall(() => {
+    client.shell({ env: {} }, mustCall((err, stream) => {
+      assert(!err, `Unexpected shell error: ${err}`);
+      stream.resume();
+    }));
+  }));
+}
+
+{
+  const { client, server } = setup('Shell with a refused environment variable');
+
+  const clientEnv = { LANG: 'C.UTF-8', SSH2NODETEST: 'foo' };
+
+  server.on('connection', mustCall((conn) => {
+    conn.on('ready', mustCall(() => {
+      conn.on('session', mustCall((accept, reject) => {
+        const seen = [];
+        accept().on('env', mustCall((accept, reject, info) => {
+          seen.push(info.key);
+          if (info.key === 'LANG')
+            accept();
+          else
+            reject();
+        }, 2)).on('pty', mustCall((accept, reject) => {
+          accept();
+        })).on('shell', mustCall((accept, reject) => {
+          assert.deepStrictEqual(seen, Object.keys(clientEnv));
+          const stream = accept();
+          stream.exit(0);
+          stream.end();
+          conn.end();
+        }));
+      }));
+    }));
+  }));
+
+  client.on('ready', mustCall(() => {
+    client.shell({ env: clientEnv }, mustCall((err, stream) => {
+      assert(!err, `Unexpected shell error: ${err}`);
+      stream.resume();
+    }));
+  }));
+}
