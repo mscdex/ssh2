@@ -1,8 +1,10 @@
 'use strict';
 
 const assert = require('assert');
+const { PassThrough } = require('stream');
 const { inspect } = require('util');
 
+const { BaseAgent } = require('../lib/agent.js');
 const {
   fixture,
   mustCall,
@@ -257,5 +259,64 @@ const serverCfg = { hostKeys: [ fixture('ssh_host_rsa_key') ] };
       `Wrong tcp details: ${inspect(details)}`
     );
     accept();
+  }));
+}
+
+{
+  // The client's agent: echoes back whatever the server sends through the
+  // forwarded agent channel
+  class EchoAgent extends BaseAgent {
+    getIdentities(cb) {
+      cb(null, []);
+    }
+    getStream(cb) {
+      cb(null, new PassThrough());
+    }
+  }
+
+  const { client, server } = setup_(
+    'Server-initiated openssh_authAgent channel',
+    {
+      client: { ...clientCfg, agent: new EchoAgent() },
+      server: serverCfg,
+      debug,
+    },
+  );
+
+  server.on('connection', mustCall((conn) => {
+    conn.on('authentication', mustCall((ctx) => {
+      ctx.accept();
+    })).on('ready', mustCall(() => {
+      conn.on('session', mustCall((accept, reject) => {
+        accept().on('auth-agent', mustCall((accept, reject) => {
+          accept();
+        })).on('exec', mustCall((accept, reject, info) => {
+          const stream = accept();
+          conn.openssh_authAgent(mustCall((err, agentStream) => {
+            assert(!err, `Unexpected openssh_authAgent error: ${err}`);
+            const testData = 'agent-ping';
+            let received = '';
+            agentStream.on('data', mustCallAtLeast((data) => {
+              received += data;
+              if (received.length < testData.length)
+                return;
+              assert(received === testData,
+                     `Expected '${testData}', got: '${received}'`);
+              stream.exit(0);
+              stream.end();
+              conn.end();
+            }));
+            agentStream.write(testData);
+          }));
+        }));
+      }));
+    }));
+  }));
+
+  client.on('ready', mustCall(() => {
+    client.exec('foo', { agentForward: true }, mustCall((err, stream) => {
+      assert(!err, `Unexpected exec error: ${err}`);
+      stream.resume();
+    }));
   }));
 }
