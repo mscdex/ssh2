@@ -57,8 +57,9 @@ jobs:
             '--wait',
             '--norestart',
             '--add',
-            'Microsoft.VisualStudio.Workload.VCTools',
-            '--includeRecommended'
+            'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+            '--add',
+            'Microsoft.VisualStudio.Component.Windows10SDK.19041'
           )
           npm config set msvs_version 2019
 
