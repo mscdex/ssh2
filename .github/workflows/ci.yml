@@ -37,13 +37,30 @@ jobs:
         run: npm -v
 
       - name: Install Python 3.10
-        if: matrix.node-version == '16.0.0'
+        if: matrix.node-version == '16.0.0' || matrix.node-version == '16.x'
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
       - name: Install setuptools (for distutils compat)
         run: pip install setuptools
+
+      - name: Install VS2019 Build Tools
+        if: runner.os == 'Windows' && matrix.node-version == '16.0.0'
+        shell: powershell
+        run: |
+          $url = "https://aka.ms/vs/16/release/vs_buildtools.exe"
+          $installer = "$env:TEMP\vs_buildtools.exe"
+          Invoke-WebRequest $url -OutFile $installer
+          Start-Process $installer -Wait -ArgumentList @(
+            '--quiet',
+            '--wait',
+            '--norestart',
+            '--add',
+            'Microsoft.VisualStudio.Workload.VCTools',
+            '--includeRecommended'
+          )
+          npm config set msvs_version 2019
 
       - name: Install module
         run: npm install
