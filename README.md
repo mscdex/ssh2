@@ -982,7 +982,7 @@ You can find more examples in the `examples` directory of this repository.
 
     * **username** - _string_ - Username for authentication. **Default:** (none)
 
-* **end**() - _(void)_ - Disconnects the socket.
+* **end**([< _integer_ >reason[, < _string_ >message[, < _string_ >lang]]]) - _(void)_ - Disconnects the socket. `reason` is a disconnect reason code (see [`utils.DISCONNECT_REASON`](#utilities); default: `BY_APPLICATION`), `message` a description for the server and `lang` its language tag (both default to empty).
 
 * **exec**(< _string_ >command[, < _object_ >options], < _function_ >callback) - _(void)_ - Executes `command` on the server. `callback` has 2 parameters: < _Error_ >err, < _Channel_ >stream. Valid `options` properties are:
 
@@ -1211,7 +1211,7 @@ You can find more examples in the `examples` directory of this repository.
 
 #### Connection methods
 
-* **end**() - _(void)_ - Closes the client connection.
+* **end**([< _integer_ >reason[, < _string_ >message[, < _string_ >lang]]]) - _(void)_ - Closes the client connection. `reason` is a disconnect reason code (see [`utils.DISCONNECT_REASON`](#utilities); default: `BY_APPLICATION`), `message` a description shown to the client (e.g. why it was disconnected) and `lang` its language tag (both default to empty).
 
 * **forwardOut**(< _string_ >boundAddr, < _integer_ >boundPort, < _string_ >remoteAddr, < _integer_ >remotePort, < _function_ >callback) - _(void)_ - Alert the client of an incoming TCP connection on `boundAddr` on port `boundPort` from `remoteAddr` on port `remotePort`. `callback` has 2 parameters: < _Error_ >err, < _Channel_ >stream.
 
@@ -1415,6 +1415,8 @@ XCASE          | Enable input and output of uppercase characters by preceding th
 * **(constructor)**(< _object_ >sshConfig[, < _object_ >agentConfig]) - Creates and returns a new `https.Agent` instance used to tunnel an HTTP connection over SSH. `sshConfig` is what is passed to `client.connect()` and `agentOptions` is passed to the `https.Agent` constructor.
 
 ### Utilities
+
+* **DISCONNECT_REASON** - _object_ - The disconnect reason codes (RFC 4253 section 11.1) for `end()`, e.g. `DISCONNECT_REASON.TOO_MANY_CONNECTIONS`.
 
 * **generateKeyPair**(< _string_ >keyType[, < _object_ >options], < _function_ >callback) - _(void)_ - Generates an SSH key pair of the given type. `keyType` may be one of `'rsa'`, `'ecdsa'`, or `'ed25519'` (node.js v12+). `callback` has the signature `(err, keys)` where `keys` is an _object_ containing `private` and `public` properties containing the generated SSH keys. `options` may contain:
 
