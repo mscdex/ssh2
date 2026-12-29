@@ -832,6 +832,41 @@ setup('WriteStream', mustCall((client, server) => {
   }));
 }
 
+{
+  const title = 'debug output tells sent and buffered requests apart';
+  setup(title, mustCall((client, server) => {
+    const path_ = '/tmp/foo.txt';
+    const messages = [];
+    server.on('STAT', mustCall((id, path) => {
+      server.status(id, STATUS_CODE.NO_SUCH_FILE);
+      if (id === 1)
+        server.end();
+    }, 2));
+    client._debug = (msg) => {
+      if (/^SFTP: Outbound: .* STAT$/.test(msg))
+        messages.push(msg);
+    };
+
+    client.stat(path_, mustCall((err) => {
+      assert(err, 'Expected stat() error');
+
+      // Simulate an exhausted outgoing window
+      const { window } = client.outgoing;
+      client.outgoing.window = 0;
+      client.stat(path_, mustCall((err) => {
+        assert(err, 'Expected stat() error');
+      }));
+      client.outgoing.window = window;
+      client._chunkcb();
+
+      assert.deepStrictEqual(messages, [
+        'SFTP: Outbound: Sending STAT',
+        'SFTP: Outbound: Buffered STAT',
+      ]);
+    }));
+  }));
+}
+
 // =============================================================================
 function setup(title, cb) {
   const { client, server } = setupSimple(DEBUG, title);
