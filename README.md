@@ -759,7 +759,7 @@ You can find more examples in the `examples` directory of this repository.
     }
 ```
 
-* **hostkeys**(< _array_ >keys) - Emitted when the server announces its available host keys. `keys` is the list of parsed (using [`parseKey()`](#utilities)) host public keys.
+* **hostkeys**(< _array_ >keys) - Emitted when the server announces its available host keys after authentication. `keys` is the list of parsed binary host public keys. Notifications are limited to 128 entries and 256 KiB of decoded payload. Invalid or unsupported key entries are skipped; malformed list framing, limit violations, or notifications in the wrong direction or authentication phase terminate the connection.
 
 * **keyboard-interactive**(< _string_ >name, < _string_ >instructions, < _string_ >instructionsLang, < _array_ >prompts, < _function_ >finish) - The server is asking for replies to the given `prompts` for keyboard-interactive user authentication. `name` is generally what you'd use as a window title (for GUI apps). `prompts` is an array of `{ prompt: 'Password: ', echo: false }` style objects (here `echo` indicates whether user input should be displayed on the screen). The answers for all prompts must be provided as an array of strings and passed to `finish` when you are ready to continue. Note: It's possible for the server to come back and ask more questions.
 
@@ -1432,7 +1432,7 @@ XCASE          | Enable input and output of uppercase characters by preceding th
 
 * **generateKeyPairSync**(< _string_ >keyType[, < _object_ >options]) - _object_ - Generates an SSH key pair of the given type. This is a synchronous version of `generateKeyPair()`.
 
-* **parseKey**(< _mixed_ >keyData[, < _string_ >passphrase]) - _mixed_ - Parses a private/public key in OpenSSH, RFC4716, or PPK format. For encrypted private keys, the key will be decrypted with the given `passphrase`. `keyData` can be a _Buffer_ or _string_ value containing the key contents. The returned value will be an array of objects (currently in the case of modern OpenSSH keys) or an object with these properties and methods:
+* **parseKey**(< _mixed_ >keyData[, < _string_ >passphrase]) - _mixed_ - Parses a private/public key in OpenSSH, RFC4716, or PPK format. For encrypted private keys, the key will be decrypted with the given `passphrase`. `keyData` can be a _Buffer_ or _string_ value containing the key contents. Raw input is limited to 1 MiB (UTF-8 bytes for strings) and 32,768 lines, before trimming or decoding. PEM and RFC4716 metadata are limited to 1,024 headers and 64 KiB in aggregate; RFC4716 retains its 72-character physical-line and 1,024-character logical-header-value limits. PuTTY section counts must match their actual lines, and trailing content is rejected. Malformed or over-budget input returns an `Error`. The returned value will be an array of objects (currently in the case of modern OpenSSH keys) or an object with these properties and methods:
 
     * **comment** - _string_ - The comment for the key
 
